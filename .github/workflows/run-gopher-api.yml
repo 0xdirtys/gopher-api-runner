@@ -1,0 +1,40 @@
+name: Run Gopher API
+
+on:
+  workflow_dispatch: {}        # bisa dijalankan manual
+  schedule:
+    - cron: '0 9 * * *'        # (opsional) jalan tiap jam 9 pagi UTC
+
+jobs:
+  run-gopher:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Call Gopher API
+        env:
+          GOPHER_API_KEY: ${{ secrets.GOPHER_API_KEY }}
+        run: |
+          curl https://data.gopher-ai.com/api/v1/search/live \
+            -H "Authorization: Bearer $GOPHER_API_KEY" \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -d '{
+              "type": "reddit",
+              "arguments": {
+                "type": "scraper",
+                "url": "https://www.reddit.com/r/Bitcoin/",
+                "format": "json",
+                "contentType": "posts",
+                "sortType": "top",
+                "limit": 10
+              }
+            }' -o reddit_results.json
+
+      - name: Upload result file
+        uses: actions/upload-artifact@v4
+        with:
+          name: reddit-results
+          path: reddit_results.json
